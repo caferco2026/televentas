@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control General - CAFERCO</title>
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM (CDN) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel para compilar JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- SDK de Firebase para Sincronización en la Nube -->
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700&family=Space+Mono:wght@700&display=swap');
+        
+        body {
+            background-color: #f8fafc; /* slate-50 */
+            overflow-x: hidden;
+        }
+        
+        .font-sans { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .font-mono { font-family: 'Space Mono', monospace; }
+
+        /* Animación suave para modales */
+        @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .animate-zoom { animation: zoomIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased font-sans">
+
+    <!-- ========================================================================= -->
+    <!-- CÓDIGO POR DEFECTO DEL DASHBOARD COMERCIAL METRIX                         -->
+    <!-- ========================================================================= -->
+    <textarea id="metrix-dashboard-code" style="display:none;">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"><\/script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"><\/script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"><\/script>
+    <style>
+        #global-loader { position: fixed; inset: 0; background: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 99999; color: white; font-family: sans-serif; transition: opacity 0.5s ease; }
+        .spinner { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #6366f1; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1rem; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-[#070b12] text-slate-100 antialiased font-sans">
+    <div id="global-loader">
+        <div class="spinner"></div>
+        <h2 style="font-size: 1.25rem; font-weight: bold;">Compilando Módulo...</h2>
+        <p style="color: #94a3b8; font-size: 0.875rem; margin-top: 0.5rem;">Procesando datos comerciales</p>
+    </div>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        const INITIAL_TRANSACTIONS = [
+          { id: '1', fecha: '2026-05-02', cliente: 'FERRETERIA INDUSTRIAL MABE E.I.R.L.', vendedor: 'MELISSA JASMIN GOMEZ PONCE', comprobante: 'Factura', linea: 'Soldadura', monto: 1326.27, esNotaCredito: false },
+          { id: '2', fecha: '2026-05-05', cliente: 'INDUMAX PERU S.A.C.', vendedor: 'ROUSS ESTRELLA CRISPIN LEON', comprobante: 'Nota de venta', linea: 'Soldadura', monto: 266.90, esNotaCredito: false },
+          { id: '3', fecha: '2026-05-09', cliente: 'OSCAR VARGAS GONZALES', vendedor: 'MELISSA JASMIN GOMEZ PONCE', comprobante: 'NOTA DE CRÉDITO', linea: 'Mallas', monto: 1005.00, esNotaCredito: true },
+          { id: '4', fecha: '2026-05-10', cliente: 'INDUMAX PERU S.A.C.', vendedor: 'ROUSS ESTRELLA CRISPIN LEON', comprobante: 'Nota de venta', linea: 'Clavos', monto: 1890.00, esNotaCredito: false },
+          { id: '5', fecha: '2026-05-12', cliente: 'CONSTRUCTORA J&M', vendedor: 'MELISSA JASMIN GOMEZ PONCE', comprobante: 'Factura', linea: 'Alambres', monto: 3200.00, esNotaCredito: false },
+          { id: '6', fecha: '2026-05-14', cliente: 'CONSTRUCTORA J&M', vendedor: 'MELISSA JASMIN GOMEZ PONCE', comprobante: 'NOTA DE CRÉDITO', linea: 'Alambres', monto: 200.00, esNotaCredito: true },
+        ];
+
+        const DEFAULT_CATEGORIES = ['Mallas', 'Soldadura', 'Pegamento', 'Clavos', 'Alambres', 'Norton', 'VARIOS'];
+
+        function App() {
+          const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
+          const [selectedVendedor, setSelectedVendedor] = useState('Todos');
+          const [activeTab, setActiveTab] = useState('lines');
+
+          const sellers = useMemo(() => {
+            return ['Todos', ...new Set(transactions.map(t => t.vendedor))];
+          }, [transactions]);
+
+          const filtered = useMemo(() => {
+            return transactions.filter(t => selectedVendedor === 'Todos' || t.vendedor === selectedVendedor);
+          }, [transactions, selectedVendedor]);
+
+          const metrics = useMemo(() => {
+            let sales = 0; let nc = 0;
+            filtered.forEach(t => {
+              if (t.esNotaCredito) nc += t.monto;
+              else sales += t.monto;
+            });
+            return { sales, nc, net: sales - nc };
+          }, [filtered]);
+
+          return (
+            <div className="p-6 md:p-12 space-y-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-6">
+                <div>
+                  <h1 className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-indigo-400 bg-clip-text text-transparent">MetriX Dashboard v2.5</h1>
+                  <p className="text-slate-400 text-xs">Informes de venta consolidados del equipo CAFERCO</p>
+                </div>
+                <div className="flex gap-2">
+                  <select value={selectedVendedor} onChange={e => setSelectedVendedor(e.target.value)} className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-100 focus:outline-none">
+                    {sellers.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-slate-900/60 p-5 border border-slate-800 rounded-2xl">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Ingresos Brutos</p>
+                  <h3 className="text-xl font-bold text-slate-100 font-mono mt-2">S/. {metrics.sales.toLocaleString('es-PE', {minimumFractionDigits: 2})}</h3>
+                </div>
+                <div className="bg-slate-900/60 p-5 border border-slate-800 rounded-2xl">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Notas de Crédito</p>
+                  <h3 className="text-xl font-bold text-rose-400 font-mono mt-2">S/. {metrics.nc.toLocaleString('es-PE', {minimumFractionDigits: 2})}</h3>
+                </div>
+                <div className="bg-slate-900/60 p-5 border border-slate-800 rounded-2xl">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">Avance Neto Real</p>
+                  <h3 className="text-xl font-bold text-emerald-400 font-mono mt-2">S/. {metrics.net.toLocaleString('es-PE', {minimumFractionDigits: 2})}</h3>
+                </div>
+              </div>
+
+              <div className="bg-slate-900/40 p-6 border border-slate-800 rounded-3xl">
+                <h3 className="text-sm font-bold text-slate-200 mb-4">Historial de Transacciones</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-slate-400">
+                        <th className="p-3">Fecha</th>
+                        <th className="p-3">Cliente</th>
+                        <th className="p-3">Vendedor</th>
+                        <th className="p-3">Línea</th>
+                        <th className="p-3 text-right">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/40">
+                      {filtered.map(t => (
+                        <tr key={t.id}>
+                          <td className="p-3 text-slate-400 font-mono">{t.fecha}</td>
+                          <td className="p-3 font-semibold text-slate-200">{t.cliente}</td>
+                          <td className="p-3 text-slate-400">{t.vendedor}</td>
+                          <td className="p-3 text-slate-300">{t.linea}</td>
+                          <td className={`p-3 text-right font-mono font-bold ${t.esNotaCredito ? 'text-rose-500' : 'text-slate-200'}`}>
+                            {t.esNotaCredito ? `-S/. ${t.monto.toFixed(2)}` : `S/. ${t.monto.toFixed(2)}`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+        setTimeout(() => {
+            const loader = document.getElementById('global-loader');
+            if (loader) { loader.style.opacity = '0'; setTimeout(() => loader.remove(), 500); }
+        }, 150);
+    <\/script>
+</body>
+</html>
+    </textarea>
+
+    <!-- ========================================================================= -->
+    <!-- CONTENEDOR PRINCIPAL REACT                                                -->
+    <!-- ========================================================================= -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const DEFAULT_METRIX_CODE = document.getElementById('metrix-dashboard-code').value;
+
+        // Paleta de colores decorativa
+        const THEMES = {
+            emerald: { iconBg: 'bg-emerald-50', iconText: 'text-emerald-600', darkBg: 'bg-emerald-500', hex: '#10b981' },
+            indigo: { iconBg: 'bg-indigo-50', iconText: 'text-indigo-600', darkBg: 'bg-indigo-500', hex: '#6366f1' },
+            blue: { iconBg: 'bg-blue-50', iconText: 'text-blue-600', darkBg: 'bg-blue-500', hex: '#3b82f6' },
+            rose: { iconBg: 'bg-rose-50', iconText: 'text-rose-600', darkBg: 'bg-rose-500', hex: '#f43f5e' },
+            amber: { iconBg: 'bg-amber-50', iconText: 'text-amber-600', darkBg: 'bg-amber-500', hex: '#f59e0b' },
+            purple: { iconBg: 'bg-purple-50', iconText: 'text-purple-600', darkBg: 'bg-purple-500', hex: '#a855f7' },
+            slate: { iconBg: 'bg-slate-100', iconText: 'text-slate-600', darkBg: 'bg-slate-500', hex: '#64748b' },
+        };
+
+        const ICONS = {
+            chart: <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 20V10m-6 10V4m-6 16v-4" /></svg>,
+            check: <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+            file: <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>,
+            calculator: <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>,
+            users: <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>,
+            star: <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+        };
+
+        const INITIAL_BLOCKS = [
+            { id: 1, title: "REPORTE DE VENTAS", imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80", theme: "emerald", isDark: true, font: "font-sans", icon: "chart", customCode: DEFAULT_METRIX_CODE },
+            { id: 2, title: "REGISTRO DE ASISTENCIA", imageUrl: "https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=800&q=80", theme: "blue", isDark: true, font: "font-sans", icon: "check", customCode: "" },
+            { id: 3, title: "CARTA DE COMPROMISO - BOLSA", imageUrl: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80", theme: "indigo", isDark: true, font: "font-sans", icon: "file", customCode: "" },
+            { id: 4, title: "REPORTE DE COMISIONES", imageUrl: "https://images.unsplash.com/photo-1554224154-26032ffc0d04?auto=format&fit=crop&w=800&q=80", theme: "rose", isDark: true, font: "font-sans", icon: "calculator", customCode: "" },
+        ];
+
+        // Configuración de Firebase (Plan B)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'caferco-panel-id';
+        let db = null;
+        let auth = null;
+        let isFirebaseAvailable = false;
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.firestore();
+                auth = firebase.auth();
+                isFirebaseAvailable = true;
+            }
+        } catch (e) {
+            console.error("Firebase no disponible localmente:", e);
+        }
+
+        function App() {
+            const [blocks, setBlocks] = useState(INITIAL_BLOCKS);
+            const [user, setUser] = useState(null);
+            
+            // Navegación & Control de Cache
+            const [view, setView] = useState('panel'); 
+            const [activeBlock, setActiveBlock] = useState(null);
+            const [mountedBlocks, setMountedBlocks] = useState([]);
+
+            // Editor Modals
+            const [isEditing, setIsEditing] = useState(false);
+            const [modalOpen, setModalOpen] = useState(false);
+            const [activeTab, setActiveTab] = useState('content');
+            const [currentBlock, setCurrentBlock] = useState(null);
+
+            // Modal Importar Código
+            const [importCodeModalOpen, setImportCodeModalOpen] = useState(false);
+            const [tempCode, setTempCode] = useState('');
+
+            // Sistema de Contraseñas
+            const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+            const [passwordInput, setPasswordInput] = useState('');
+            const [passwordError, setPasswordError] = useState(false);
+            const [pendingAction, setPendingAction] = useState(null);
+
+            // Custom Confirm Dialog (Sin alertas de navegador)
+            const [customConfirmOpen, setCustomConfirmOpen] = useState(false);
+            const [deleteTargetId, setDeleteTargetId] = useState(null);
+
+            // 1. AUTENTICACIÓN FIRESTORE (PLAN B)
+            useEffect(() => {
+                if (!isFirebaseAvailable) return;
+                const initAuth = async () => {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await auth.signInWithCustomToken(__initial_auth_token);
+                        } else {
+                            await auth.signInAnonymously();
+                        }
+                    } catch (err) {
+                        console.error("Autenticación falló:", err);
+                    }
+                };
+                initAuth();
+                const unsubscribe = auth.onAuthStateChanged(setUser);
+                return () => unsubscribe();
+            }, []);
+
+            // 2. ESCUCHA DE CAMBIOS EN LA NUBE (PLAN B)
+            useEffect(() => {
+                if (!isFirebaseAvailable || !user) {
+                    const saved = localStorage.getItem('caferco_blocks_v2');
+                    if (saved) {
+                        try { setBlocks(JSON.parse(saved)); } catch (e) {}
+                    }
+                    return;
+                }
+
+                // Sincroniza desde la colección segura: /artifacts/{appId}/public/data/config
+                const docRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('config').doc('panel');
+                const unsubscribe = docRef.onSnapshot((doc) => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        if (data && data.blocks) {
+                            setBlocks(data.blocks);
+                        }
+                    } else {
+                        docRef.set({ blocks: INITIAL_BLOCKS });
+                    }
+                }, (error) => {
+                    console.error("Error al suscribirse a Firestore:", error);
+                });
+
+                return () => unsubscribe();
+            }, [user]);
+
+            // Guardar cambios unificado
+            const saveBlocks = async (newBlocks) => {
+                setBlocks(newBlocks);
+                if (isFirebaseAvailable && user) {
+                    try {
+                        await db.collection('artifacts').doc(appId).collection('public').doc('data').collection('config').doc('panel').set({ blocks: newBlocks });
+                    } catch (e) {
+                        console.error("Error al guardar en Firestore:", e);
+                    }
+                } else {
+                    localStorage.setItem('caferco_blocks_v2', JSON.stringify(newBlocks));
+                }
+            };
+
+            const openModal = (block = null) => {
+                setCurrentBlock(block || { title: "", imageUrl: "", theme: "indigo", isDark: true, font: "font-sans", icon: "star", customCode: "" });
+                setActiveTab('content');
+                setModalOpen(true);
+            };
+
+            const handleBlockClick = (block) => {
+                if (!isEditing) {
+                    setActiveBlock(block);
+                    if (!mountedBlocks.includes(block.id)) {
+                        setMountedBlocks([...mountedBlocks, block.id]);
+                    }
+                    setView('detail');
+                }
+            };
+
+            const handleEditToggle = () => {
+                if (isEditing) {
+                    setIsEditing(false);
+                } else {
+                    setPasswordInput('');
+                    setPasswordError(false);
+                    setPendingAction('editPanel');
+                    setPasswordModalOpen(true);
+                }
+            };
+
+            const handleOpenCodeEditor = () => {
+                setPasswordInput('');
+                setPasswordError(false);
+                setPendingAction('editCode');
+                setPasswordModalOpen(true);
+            };
+
+            const handlePasswordSubmit = (e) => {
+                e.preventDefault();
+                if (passwordInput === 'TLV2026') {
+                    if (pendingAction === 'editPanel') {
+                        setIsEditing(true);
+                    } else if (pendingAction === 'editCode') {
+                        setTempCode(activeBlock.customCode || '');
+                        setImportCodeModalOpen(true);
+                    }
+                    setPasswordModalOpen(false);
+                    setPendingAction(null);
+                } else {
+                    setPasswordError(true);
+                }
+            };
+
+            const handleDeleteRequest = (id) => {
+                setDeleteTargetId(id);
+                setCustomConfirmOpen(true);
+            };
+
+            const confirmDelete = () => {
+                const filtered = blocks.filter(b => b.id !== deleteTargetId);
+                saveBlocks(filtered);
+                setCustomConfirmOpen(false);
+                setDeleteTargetId(null);
+            };
+
+            const handleSave = (e) => {
+                e.preventDefault();
+                let updated;
+                if (currentBlock.id) {
+                    updated = blocks.map(b => b.id === currentBlock.id ? currentBlock : b);
+                } else {
+                    updated = [...blocks, { ...currentBlock, id: Date.now() }];
+                }
+                saveBlocks(updated);
+                setModalOpen(false);
+            };
+
+            const handleSaveCode = (e) => {
+                e.preventDefault();
+                let processedCode = tempCode.trim();
+                
+                // Conversión inteligente de React JSX a HTML plano para iframe
+                if (!processedCode.toLowerCase().startsWith('<!doctype') && !processedCode.toLowerCase().startsWith('<html')) {
+                    let reactCode = processedCode
+                        .replace(/import\s+.*?;?\n/g, '')
+                        .replace(/export\s+default\s+function/g, 'function')
+                        .replace(/export\s+default\s+(const|let|var)\s+App/g, '$1 App');
+                        
+                    processedCode = `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"><\/script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"><\/script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"><\/script>
+    <style>
+        #global-loader { position: fixed; inset: 0; background: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 99999; color: white; font-family: sans-serif; transition: opacity 0.5s ease; }
+        .spinner { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #6366f1; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1rem; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-slate-50 antialiased font-sans">
+    <div id="global-loader">
+        <div class="spinner"></div>
+        <h2 style="font-size: 1.25rem; font-weight: bold;">Compilando Módulo...</h2>
+        <p style="color: #94a3b8; font-size: 0.875rem; margin-top: 0.5rem;">Preparando gráficos en tiempo real</p>
+    </div>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useMemo, useEffect, useRef, useCallback, useContext } = React;
+        ${reactCode}
+        if (typeof App !== 'undefined') {
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            root.render(<App />);
+            setTimeout(() => {
+                const loader = document.getElementById('global-loader');
+                if (loader) { loader.style.opacity = '0'; setTimeout(() => loader.remove(), 500); }
+            }, 100);
+        }
+    <\/script>
+</body>
+</html>`;
+                }
+
+                const updatedBlock = { ...activeBlock, customCode: processedCode };
+                const updatedBlocksList = blocks.map(b => b.id === activeBlock.id ? updatedBlock : b);
+                saveBlocks(updatedBlocksList);
+                setActiveBlock(updatedBlock);
+                setImportCodeModalOpen(false);
+            };
+
+            const toggleFullScreen = () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(e => console.error(e));
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen();
+                }
+            };
+
+            // =========================================================
+            // VISTA DE DETALLE (Pantalla Completa)
+            // =========================================================
+            if (view === 'detail' && activeBlock) {
+                const colors = THEMES[activeBlock.theme] || THEMES.indigo;
+                const IconComponent = ICONS[activeBlock.icon] || ICONS.star;
+
+                return (
+                    <div className="fixed inset-0 z-[100] w-full h-[100dvh] flex flex-col bg-white overflow-hidden animate-in fade-in duration-300">
+                        {/* Barra superior de herramientas */}
+                        <div className="h-14 bg-slate-900 px-4 md:px-6 flex justify-between items-center z-45 shrink-0 shadow-md">
+                            <button 
+                                onClick={() => {
+                                    if (document.fullscreenElement) document.exitFullscreen();
+                                    setView('panel');
+                                }} 
+                                className="flex items-center gap-2 text-slate-300 hover:text-white font-bold transition-colors text-sm"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                                Volver al Panel
+                            </button>
+
+                            <div className="flex gap-3">
+                                <button 
+                                    onClick={toggleFullScreen}
+                                    className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-800 text-slate-200 rounded-lg font-bold hover:bg-slate-700 hover:text-white transition-colors text-xs"
+                                    title="Modo Pantalla Completa"
+                                >
+                                    ⛶ Pantalla Completa
+                                </button>
+                                <button 
+                                    onClick={handleOpenCodeEditor}
+                                    className="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 text-white rounded-lg font-bold shadow-sm hover:bg-indigo-500 transition-colors text-xs"
+                                >
+                                    ⚙️ {activeBlock.customCode ? 'Editar Código' : 'Insertar Código'}
+                                </button>
+                            </div>
+                        </div>
+
+                        {activeBlock.customCode ? (
+                            <div className="w-full flex-1 bg-white relative">
+                                {blocks.map(b => (
+                                    b.customCode && mountedBlocks.includes(b.id) && (
+                                        <iframe
+                                            key={`iframe-${b.id}`}
+                                            srcDoc={b.customCode}
+                                            className="w-full h-full border-none absolute inset-0"
+                                            style={{ display: activeBlock.id === b.id ? 'block' : 'none' }}
+                                            title={`Dashboard-${b.id}`}
+                                            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-downloads"
+                                        ></iframe>
+                                    )
+                                ))}
+                            </div>
+                        ) : (
+                            <div className={`flex-1 flex flex-col items-center justify-center text-center relative overflow-hidden
+                                ${activeBlock.isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-100'}`}>
+                                
+                                <div className={`absolute top-0 right-0 w-96 h-96 ${colors.darkBg} rounded-full blur-[100px] opacity-10 pointer-events-none z-0`}></div>
+                                <div className={`absolute bottom-0 left-0 w-96 h-96 ${colors.darkBg} rounded-full blur-[100px] opacity-10 pointer-events-none z-0`}></div>
+
+                                <div className="relative z-10 flex flex-col items-center w-full px-6">
+                                    <div className={`p-6 rounded-3xl mb-8 ${activeBlock.isDark ? 'bg-slate-800 text-slate-300' : `${colors.iconBg} ${colors.iconText}`}`}>
+                                        <div className="scale-150 transform">
+                                            {IconComponent}
+                                        </div>
+                                    </div>
+                                    
+                                    <h1 className={`text-4xl md:text-5xl font-black mb-4 ${activeBlock.font} ${activeBlock.isDark ? 'text-white' : 'text-slate-900'}`}>
+                                        {activeBlock.title}
+                                    </h1>
+                                    <p className={`text-xl font-medium max-w-2xl ${activeBlock.font} ${activeBlock.isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                        Espacio de trabajo reservado para <strong>{activeBlock.title}</strong>.
+                                    </p>
+
+                                    <div className={`mt-10 p-10 border-2 border-dashed rounded-3xl w-full max-w-2xl flex flex-col items-center justify-center backdrop-blur-sm
+                                        ${activeBlock.isDark ? 'border-slate-800 bg-slate-800/50' : 'border-slate-300 bg-white/50'}`}>
+                                        <span className="text-5xl mb-4 animate-bounce">💻</span>
+                                        <h3 className={`font-black text-xl mb-2 ${activeBlock.isDark ? 'text-white' : 'text-slate-800'}`}>Cargar Aplicación / Dashboard Externo</h3>
+                                        <p className={`text-sm mb-6 ${activeBlock.isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                            Pega el código HTML completo o tu archivo React crudo y nuestro compilador se encargará del renderizado automático.
+                                        </p>
+                                        <button 
+                                            onClick={handleOpenCodeEditor}
+                                            className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black shadow-lg shadow-indigo-500/30 transition-transform hover:scale-105"
+                                        >
+                                            + Insertar Código
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Modal para Pegar Código */}
+                        {importCodeModalOpen && (
+                            <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[110] flex items-center justify-center p-0 md:p-6">
+                                <div className="bg-white shadow-2xl w-full h-full md:rounded-3xl flex flex-col overflow-hidden animate-zoom">
+                                    <div className="p-4 md:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
+                                        <h3 className="font-extrabold text-xl text-slate-800 flex items-center gap-2">
+                                            <span className="text-2xl">⚡</span> Editor de Código del Bloque
+                                        </h3>
+                                        <button onClick={() => setImportCodeModalOpen(false)} className="text-slate-400 hover:text-rose-500 font-bold bg-white p-2 rounded-xl shadow-sm">✕</button>
+                                    </div>
+                                    <form onSubmit={handleSaveCode} className="flex-1 flex flex-col overflow-hidden">
+                                        <div className="p-6 flex-1 flex flex-col">
+                                            <p className="text-sm text-slate-500 font-bold mb-3 uppercase tracking-wider">
+                                                Pega el código HTML o componente React crudo:
+                                            </p>
+                                            <textarea 
+                                                value={tempCode}
+                                                onChange={(e) => setTempCode(e.target.value)}
+                                                className="w-full flex-1 border-2 border-slate-200 rounded-xl p-4 font-mono text-sm text-slate-700 focus:border-indigo-500 focus:ring-0 outline-none transition-colors bg-slate-50"
+                                                placeholder="Pega tu código aquí..."
+                                                required
+                                            ></textarea>
+                                        </div>
+                                        <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-between items-center shrink-0">
+                                            <button type="button" onClick={() => setTempCode('')} className="px-4 py-2.5 text-rose-500 font-bold hover:bg-rose-50 rounded-xl transition-colors">Limpiar</button>
+                                            <div className="flex gap-3">
+                                                <button type="button" onClick={() => setImportCodeModalOpen(false)} className="px-6 py-3 text-slate-500 font-bold hover:bg-slate-200 rounded-xl transition-colors">Cancelar</button>
+                                                <button type="submit" className="px-8 py-3 bg-indigo-600 text-white font-black rounded-xl shadow-lg hover:bg-indigo-700 transition-all">Renderizar Dashboard</button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Modal de Seguridad Unificada */}
+                        {passwordModalOpen && (
+                            <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+                                <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-zoom flex flex-col">
+                                    <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                                        <h3 className="font-extrabold text-xl text-slate-800 flex items-center gap-2">🔒 Seguridad</h3>
+                                        <button onClick={() => { setPasswordModalOpen(false); setPendingAction(null); }} className="text-slate-400 hover:text-rose-500 font-bold bg-white p-2 rounded-xl shadow-sm">✕</button>
+                                    </div>
+                                    <form onSubmit={handlePasswordSubmit} className="flex-1 flex flex-col">
+                                        <div className="p-6">
+                                            <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">Contraseña de Administrador</label>
+                                            <input 
+                                                type="password" 
+                                                autoFocus
+                                                value={passwordInput} 
+                                                onChange={e => { setPasswordInput(e.target.value); setPasswordError(false); }} 
+                                                className={`w-full border-2 rounded-xl px-4 py-3 font-bold text-slate-800 outline-none transition-colors ${passwordError ? 'border-rose-500 focus:border-rose-600' : 'border-slate-200 focus:border-indigo-500'}`} 
+                                                placeholder="Ingrese la clave..." 
+                                            />
+                                            {passwordError && <p className="text-xs text-rose-500 font-bold mt-2">Clave incorrecta. Acceso denegado.</p>}
+                                        </div>
+                                        <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                                            <button type="button" onClick={() => { setPasswordModalOpen(false); setPendingAction(null); }} className="px-6 py-3 text-slate-500 font-bold hover:bg-slate-200 rounded-xl transition-colors">Cancelar</button>
+                                            <button type="submit" className="px-8 py-3 bg-indigo-600 text-white font-black rounded-xl shadow-lg hover:bg-indigo-700 transition-all">Desbloquear</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            // =========================================================
+            // VISTA PRINCIPAL (Panel de 4 Bloques Limpio)
+            // =========================================================
+            return (
+                <div className="min-h-screen p-6 md:p-10 lg:p-12 w-full mx-auto pb-24 animate-in fade-in duration-300">
+                    {/* Encabezado */}
+                    <header className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Panel de Control General - CAFERCO</h1>
+                            <p className="text-slate-500 mt-2 font-medium">By Mauro Cangalaya</p>
+                        </div>
+                        <div className="flex gap-3">
+                            <button 
+                                onClick={handleEditToggle}
+                                className={`px-5 py-2.5 rounded-xl font-bold shadow-sm transition-all flex items-center gap-2 ${
+                                    isEditing ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-emerald-200' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                                }`}
+                            >
+                                {isEditing ? '✅ Terminar Edición' : '✏️ Editor Completo'}
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Cuadrícula Principal */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative">
+                        {blocks.map(block => {
+                            const colors = THEMES[block.theme] || THEMES.indigo;
+                            
+                            return (
+                                <div 
+                                    key={block.id} 
+                                    onClick={() => handleBlockClick(block)}
+                                    className={`rounded-3xl shadow-xl border flex flex-col justify-end min-h-[360px] transition-all duration-300 relative overflow-hidden group
+                                    ${!isEditing ? 'cursor-pointer hover:shadow-2xl hover:-translate-y-1' : ''}
+                                    ${block.isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                                    
+                                    {/* Imagen de Fondo de Tarjeta */}
+                                    <div className="absolute inset-0 z-0 bg-slate-200">
+                                        {block.imageUrl ? (
+                                            <img src={block.imageUrl} alt={block.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center bg-slate-800">
+                                                <span className="text-slate-500 font-bold tracking-widest">SIN IMAGEN</span>
+                                            </div>
+                                        )}
+                                        {/* Degradado sobre la imagen para contraste del texto */}
+                                        <div className={`absolute inset-0 bg-gradient-to-t ${block.isDark ? 'from-slate-950 via-slate-900/60 to-transparent opacity-90' : 'from-white via-white/80 to-white/10 opacity-95'}`}></div>
+                                    </div>
+
+                                    {/* Capa de Edición (Siempre visible en modo edición) */}
+                                    {isEditing && (
+                                        <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center gap-4 animate-in fade-in duration-200">
+                                            <div className="flex gap-4">
+                                                <button onClick={(e) => { e.stopPropagation(); openModal(block); }} className="bg-white text-indigo-600 px-6 py-3 rounded-xl font-black shadow-lg hover:scale-105 transition-transform flex items-center gap-2">
+                                                    ✏️ Editar Bloque
+                                                </button>
+                                                <button onClick={(e) => { e.stopPropagation(); handleDeleteRequest(block.id); }} className="bg-rose-500 text-white px-4 py-3 rounded-xl font-black shadow-lg hover:bg-rose-600 hover:scale-105 transition-transform">
+                                                    🗑️
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Contenido Visual */}
+                                    <div className="relative z-10 p-8 md:p-10 flex flex-col h-full justify-end">
+                                        <h3 className={`text-4xl md:text-5xl font-black tracking-tighter drop-shadow-md ${block.font} ${block.isDark ? 'text-white' : 'text-slate-900'}`}>
+                                            {block.title}
+                                        </h3>
+                                        <div className={`h-1.5 w-16 mt-6 rounded-full ${colors.darkBg}`}></div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+
+                        {isEditing && (
+                            <div onClick={() => openModal()} className="border-4 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center min-h-[360px] cursor-pointer hover:bg-slate-50 hover:border-indigo-300 transition-colors text-slate-400 hover:text-indigo-500">
+                                <svg className="w-12 h-12 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                                <span className="font-bold text-xl">Agregar Bloque</span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Editor de Bloques (Modal) */}
+                    {modalOpen && currentBlock && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden animate-zoom flex flex-col max-h-[90vh]">
+                                <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                                    <h3 className="font-extrabold text-xl text-slate-800">{currentBlock.id ? '✏️ Editor de Bloque' : '✨ Crear Bloque'}</h3>
+                                    <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-rose-500 font-bold bg-white p-2 rounded-xl shadow-sm">✕</button>
+                                </div>
+
+                                <div className="flex px-6 pt-4 gap-4 border-b border-slate-100">
+                                    <button onClick={() => setActiveTab('content')} className={`pb-3 font-bold text-sm border-b-2 transition-colors ${activeTab === 'content' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>📝 Contenido</button>
+                                    <button onClick={() => setActiveTab('appearance')} className={`pb-3 font-bold text-sm border-b-2 transition-colors ${activeTab === 'appearance' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>🎨 Apariencia</button>
+                                </div>
+
+                                <form onSubmit={handleSave} className="flex-1 overflow-y-auto">
+                                    <div className="p-6">
+                                        {activeTab === 'content' && (
+                                            <div className="space-y-5 animate-in fade-in duration-200">
+                                                <div>
+                                                    <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">Título del Bloque</label>
+                                                    <input type="text" required value={currentBlock.title} onChange={e => setCurrentBlock({...currentBlock, title: e.target.value})} className="w-full border-2 border-slate-200 rounded-xl px-4 py-3 font-bold text-slate-800 focus:border-indigo-500 focus:ring-0 outline-none" placeholder="EJ. REPORTE DE VENTAS" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">URL de la Imagen de Fondo</label>
+                                                    <input type="url" value={currentBlock.imageUrl || ''} onChange={e => setCurrentBlock({...currentBlock, imageUrl: e.target.value})} className="w-full border-2 border-slate-200 rounded-xl px-4 py-3 font-medium text-slate-600 focus:border-indigo-500 focus:ring-0 outline-none" placeholder="https://images.unsplash.com/photo-..." />
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {activeTab === 'appearance' && (
+                                            <div className="space-y-6 animate-in fade-in duration-200">
+                                                <div>
+                                                    <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Color de Acento (Línea decorativa)</label>
+                                                    <div className="flex flex-wrap gap-3">
+                                                        {Object.keys(THEMES).map(colorKey => (
+                                                            <div key={colorKey} onClick={() => setCurrentBlock({...currentBlock, theme: colorKey})} className={`w-10 h-10 rounded-full cursor-pointer transition-transform hover:scale-110 flex items-center justify-center ${currentBlock.theme === colorKey ? 'ring-4 ring-offset-2 ring-indigo-200 scale-110' : 'ring-1 ring-slate-200'}`} style={{ backgroundColor: THEMES[colorKey].hex }}>
+                                                                {currentBlock.theme === colorKey && <svg className="w-5 h-5 text-white drop-shadow-md" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Estilo de Letra (Tipografía)</label>
+                                                    <div className="grid grid-cols-3 gap-3">
+                                                        <button type="button" onClick={() => setCurrentBlock({...currentBlock, font: 'font-sans'})} className={`py-3 rounded-xl border-2 font-sans font-bold text-sm ${currentBlock.font === 'font-sans' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>Moderno</button>
+                                                        <button type="button" onClick={() => setCurrentBlock({...currentBlock, font: 'font-serif'})} className={`py-3 rounded-xl border-2 font-serif font-bold text-sm ${currentBlock.font === 'font-serif' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>Clásico</button>
+                                                        <button type="button" onClick={() => setCurrentBlock({...currentBlock, font: 'font-mono'})} className={`py-3 rounded-xl border-2 font-mono font-bold text-sm tracking-tighter ${currentBlock.font === 'font-mono' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>Técnico</button>
+                                                    </div>
+                                                </div>
+                                                <div className="pt-2 border-t border-slate-100">
+                                                    <label className="flex items-center justify-between p-4 border-2 border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
+                                                        <div><span className="text-sm font-black text-slate-800 block">Modo Oscuro en Tarjeta</span><span className="text-xs text-slate-500 font-medium">Usa texto blanco sobre imagen para mejor contraste</span></div>
+                                                        <div className="relative"><input type="checkbox" checked={currentBlock.isDark} onChange={e => setCurrentBlock({...currentBlock, isDark: e.target.checked})} className="sr-only" /><div className={`block w-14 h-8 rounded-full transition-colors ${currentBlock.isDark ? 'bg-indigo-600' : 'bg-slate-300'}`}></div><div className={`absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${currentBlock.isDark ? 'transform translate-x-6' : ''}`}></div></div>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                                        <button type="button" onClick={() => setModalOpen(false)} className="px-6 py-3 text-slate-500 font-bold hover:bg-slate-200 rounded-xl transition-colors">Cancelar</button>
+                                        <button type="submit" className="px-8 py-3 bg-indigo-600 text-white font-black rounded-xl shadow-lg hover:bg-indigo-700 transition-all">Guardar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Modal de Contraseña para Edición */}
+                    {passwordModalOpen && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-zoom flex flex-col">
+                                <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                                    <h3 className="font-extrabold text-xl text-slate-800 flex items-center gap-2">🔒 Seguridad</h3>
+                                    <button onClick={() => { setPasswordModalOpen(false); setPendingAction(null); }} className="text-slate-400 hover:text-rose-500 font-bold bg-white p-2 rounded-xl shadow-sm">✕</button>
+                                </div>
+                                <form onSubmit={handlePasswordSubmit} className="flex-1 flex flex-col">
+                                    <div className="p-6">
+                                        <label className="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">Contraseña de Administrador</label>
+                                        <input 
+                                            type="password" 
+                                            autoFocus
+                                            value={passwordInput} 
+                                            onChange={e => { setPasswordInput(e.target.value); setPasswordError(false); }} 
+                                            className={`w-full border-2 rounded-xl px-4 py-3 font-bold text-slate-800 outline-none transition-colors ${passwordError ? 'border-rose-500 focus:border-rose-600' : 'border-slate-200 focus:border-indigo-500'}`} 
+                                            placeholder="Ingrese la clave..." 
+                                        />
+                                        {passwordError && <p className="text-xs text-rose-500 font-bold mt-2">Clave incorrecta. Acceso denegado.</p>}
+                                    </div>
+                                    <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                                        <button type="button" onClick={() => { setPasswordModalOpen(false); setPendingAction(null); }} className="px-6 py-3 text-slate-500 font-bold hover:bg-slate-200 rounded-xl transition-colors">Cancelar</button>
+                                        <button type="submit" className="px-8 py-3 bg-indigo-600 text-white font-black rounded-xl shadow-lg hover:bg-indigo-700 transition-all">Desbloquear</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Modal de Confirmación de Eliminación Personalizado */}
+                    {customConfirmOpen && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[250] flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-zoom flex flex-col p-6 space-y-4">
+                                <div className="text-center">
+                                    <span className="text-4xl">⚠️</span>
+                                    <h3 className="font-extrabold text-lg text-slate-800 mt-2">¿Eliminar Bloque?</h3>
+                                    <p className="text-xs text-slate-500 mt-1">Esta acción no se puede deshacer y borrará permanentemente el bloque y su dashboard asignado.</p>
+                                </div>
+                                <div className="flex justify-end gap-3 pt-2">
+                                    <button onClick={() => { setCustomConfirmOpen(false); setDeleteTargetId(null); }} className="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition">Cancelar</button>
+                                    <button onClick={confirmDelete} className="px-5 py-2.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white transition">Eliminar</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
